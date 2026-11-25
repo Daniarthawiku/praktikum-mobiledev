@@ -4,11 +4,14 @@ class DbHelper {
   static const _dbName = 'Barang.db';
   static const tableName = "nama";
 
-  static const _dbVersion = 1;
+  static const _dbVersion = 2;
 
   static const _createTable =
       ''' 
-      CREATE TABLE $tableName ( id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL
+      CREATE TABLE $tableName (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nama TEXT NOT NULL,
+        stok INTEGER NOT NULL
       )
   ''';
 
@@ -24,6 +27,10 @@ class DbHelper {
       version: _dbVersion,
 
       onCreate: (db, version) async {
+        await db.execute(_createTable);
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        await db.execute('DROP TABLE IF EXISTS $tableName');
         await db.execute(_createTable);
       },
     );

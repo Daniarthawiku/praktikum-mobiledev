@@ -39,6 +39,7 @@ dependencies:
   flutter_bloc: ^9.1.1
   get: ^4.7.3
   sqflite: ^2.4.6
+  http: ^1.6.0
 
 dev_dependencies:
 

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'data/database/db_helper.dart';
+import 'controller/http_controller.dart';
 
 void main() {
-  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
 }
 
@@ -13,7 +12,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'TP MOD 11 - SQFlite',
+      title: 'JURNAL 12 - HTTP',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4285F4)),
       ),
@@ -30,7 +29,8 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  List<Map<String, dynamic>> _items = [];
+  final HttpController _httpController = HttpController();
+  List<Map<String, dynamic>> _users = [];
   bool _isLoading = true;
 
   final TextEditingController _titleController = TextEditingController();
@@ -39,7 +39,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _refreshItems();
+    _refreshUsers();
   }
 
   @override
@@ -49,27 +49,43 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  Future<void> _refreshItems() async {
-    final data = await DBHelper.readItem();
-    setState(() {
-      _items = data;
-      _isLoading = false;
-    });
+  Future<void> _refreshUsers() async {
+    try {
+      final data = await _httpController.getUsers();
+      if (!mounted) return;
+      setState(() {
+        _users = data;
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$e'), backgroundColor: Colors.red),
+      );
+    }
   }
 
-  Future<void> _saveItem() async {
+  Future<void> _saveUser() async {
     final title = _titleController.text.trim();
     final description = _descriptionController.text.trim();
 
     if (title.isEmpty) return;
 
-    await DBHelper.addItem(title, description);
-    _titleController.clear();
-    _descriptionController.clear();
+    try {
+      await _httpController.createUsers(title, description);
+      _titleController.clear();
+      _descriptionController.clear();
 
-    if (!mounted) return;
-    Navigator.of(context).pop();
-    _refreshItems();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      _refreshUsers();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$e'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   void _showAddForm() {
@@ -82,7 +98,7 @@ class _HomePageState extends State<HomePage> {
       ),
       builder: (context) {
         return Padding(
-          padding: EdgeInsetsGeometry.all(16),
+          padding: const EdgeInsets.all(16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -122,7 +138,7 @@ class _HomePageState extends State<HomePage> {
               SizedBox(
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _saveItem,
+                  onPressed: _saveUser,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue,
                     foregroundColor: Colors.white,
@@ -149,8 +165,8 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         backgroundColor: Colors.white,
         title: const Center(
-          child:  Text(
-            'TP MOD 11 - SQFlite',
+          child: Text(
+            'JURNAL 12 - HTTP',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -161,19 +177,20 @@ class _HomePageState extends State<HomePage> {
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
-          : _items.isEmpty
+          : _users.isEmpty
           ? const Center(
               child: Text(
-                'Belum ada data wak',
+                'Belum ada data wakk',
                 style: TextStyle(fontSize: 16, color: Colors.grey),
               ),
             )
           : ListView.builder(
               padding: const EdgeInsets.all(16),
-              itemCount: _items.length,
+              itemCount: _users.length,
               itemBuilder: (context, index) {
-                final item = _items[index];
+                final user = _users[index];
                 return Container(
+                  margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: Colors.white,
@@ -189,7 +206,7 @@ class _HomePageState extends State<HomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        item['title'] ?? '',
+                        user['title'] ?? '',
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -198,17 +215,9 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        item['description'] ?? '',
+                        user['description'] ?? '',
                         style: const TextStyle(
                           fontSize: 14,
-                          color: Colors.grey,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        item['createdAt'] ?? '',
-                        style: const TextStyle(
-                          fontSize: 12,
                           color: Colors.grey,
                         ),
                       ),

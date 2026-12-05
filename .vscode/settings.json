@@ -1,3 +1,4 @@
 {
-    "git.ignoreLimitWarning": true
+    "git.ignoreLimitWarning": true,
+    "cmake.sourceDirectory": "C:/ArsipBNN/MATERI-KULIAH/SEMESTER-5/PRAKTIKUM-MOBILEDEEV/bahan_tepe/linux"
 }
